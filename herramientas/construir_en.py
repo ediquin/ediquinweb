@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Genera en/, en/diseno/ y en/software/ (versión en inglés) a partir de las páginas en español.
+"""Genera la versión en inglés (la raíz del sitio) a partir de las páginas en español de es/.
+
+Desde el 02/12/2026 el inglés es el idioma por defecto: es/index.html, es/diseno/ y es/software/ son la fuente
+en español, y este script escribe index.html, diseno/ y software/ en inglés, más las páginas de redirección
+de las direcciones viejas en/, en/diseno/ y en/software/ (GitHub Pages no permite 301).
 
 Uso: python3 herramientas/construir_en.py
-Cada par (español, inglés) debe aparecer en index.html; si un texto cambió, el script se detiene
+Cada par (español, inglés) debe aparecer en las páginas; si un texto cambió, el script se detiene
 y dice cuál, para actualizar la traducción. Al final avisa si quedó texto que parece español.
 """
 import posixpath
@@ -14,20 +18,36 @@ BASE = 'https://ediquin.github.io/ediquinweb/'
 # Páginas con versión en inglés (ruta de la carpeta, '' = inicio). Sus enlaces entre sí se quedan en inglés.
 PAGINAS = ['', 'diseno/', 'software/']
 
+
+def relativa(destino, carpeta):
+    """URL relativa desde la carpeta pública `carpeta` ('/' o '/diseno/') hasta `destino`."""
+    r = posixpath.relpath(destino, carpeta.rstrip('/') or '/')
+    if destino.endswith('/'):
+        r = './' if r == '.' else r + '/'
+    return r
+
+
 def rutas(s, carpeta):
-    """La página inglesa vive en en/<carpeta>: los recursos locales suben un nivel;
-    los enlaces a otra página traducida se mantienen (apuntan a su versión inglesa)."""
+    """La fuente vive en es/<carpeta> y la página inglesa en <carpeta>: se recalculan las rutas locales.
+    Los enlaces a otra página traducida apuntan a su versión inglesa; el selector de idioma se cambia aparte."""
+    origen, destino_dir = '/es/' + carpeta, '/' + carpeta
+
     def local(u):
         if re.match(r'(https?:|mailto:|#|/|data:)', u):
             return u
-        destino = posixpath.normpath(posixpath.join('/' + carpeta, u.split('#')[0] or '.'))
-        destino = destino.strip('/') + ('/' if u.split('#')[0].endswith('/') or destino == '/' else '')
-        destino = '' if destino == '/' else destino
-        return u if destino in PAGINAS else '../' + u
+        base, sep, frag = u.partition('#')
+        destino = posixpath.normpath(posixpath.join(origen, base or '.'))
+        if base.endswith('/') or base in ('', '.') or destino == '/':
+            destino = destino.rstrip('/') + '/'
+        pag = destino.lstrip('/')
+        if pag.startswith('es/') and pag[3:] in PAGINAS:
+            destino = '/' + pag[3:]
+        return relativa(destino, destino_dir) + sep + frag
     s = re.sub(r'(src|href|poster|data-src|data-grande|data-vista|data-montana3d)="([^"]+)"', lambda m: f'{m[1]}="{local(m[2])}"', s)
-    return re.sub(r'srcset="([^"]+)"', lambda m: 'srcset="' + ', '.join(local(x.strip()) for x in m[1].split(',')) + '"', s)
+    return re.sub(r'srcset="([^"]+)"', lambda m: 'srcset="' + ', '.join(
+        ' '.join([local(x.strip().split()[0])] + x.strip().split()[1:]) for x in m[1].split(',')) + '"', s)
 
-paginas = {c: rutas((RAIZ / c / 'index.html').read_text(encoding='utf-8'), c) for c in PAGINAS}
+paginas = {c: rutas((RAIZ / 'es' / c / 'index.html').read_text(encoding='utf-8'), c) for c in PAGINAS}
 
 # 2. Textos. Orden: primero los fragmentos largos que contienen a otros más cortos.
 PARES = [
@@ -557,12 +577,11 @@ for c in PAGINAS:
         if es in s:
             s = s.replace(es, en); usados.add(es)
     # enlace de idioma, dirección canónica y og:url de cada página
-    prof = '../' * (c.count('/') + 1)
     s, n = re.subn(r'<a class="idioma" href="[^"]*" hreflang="en" lang="en"><span class="sr-only">Read in English · </span>EN</a>',
-                   f'<a class="idioma" href="{prof}{c}" hreflang="es" lang="es"><span class="sr-only">Leer en español · </span>ES</a>', s)
+                   f'<a class="idioma" href="{relativa("/es/" + c, "/" + c)}" hreflang="es" lang="es"><span class="sr-only">Leer en español · </span>ES</a>', s)
     assert n == 1, c
-    s = s.replace(f'<link rel="canonical" href="{BASE}{c}">', f'<link rel="canonical" href="{BASE}en/{c}">')
-    s = s.replace(f'<meta property="og:url" content="{BASE}{c}">', f'<meta property="og:url" content="{BASE}en/{c}">\n<meta property="og:locale" content="en_US">')
+    s = s.replace(f'<link rel="canonical" href="{BASE}es/{c}">', f'<link rel="canonical" href="{BASE}{c}">')
+    s = s.replace(f'<meta property="og:url" content="{BASE}es/{c}">', f'<meta property="og:url" content="{BASE}{c}">\n<meta property="og:locale" content="en_US">')
     paginas[c] = s
 
 faltan = [es for es, _ in PARES if es not in usados]
@@ -577,10 +596,31 @@ for c in PAGINAS:
     texto = re.sub(r'<[^>]+>', '\n', cuerpo)
     sospechoso = [t.strip() for t in texto.split('\n') if re.search(r'[áéíóúñ¿¡]| y | de | con | para ', t)]
     resto = [t for t in sospechoso if t and not any(p in t for p in permitido)]
-    salida = RAIZ / 'en' / c / 'index.html'
+    salida = RAIZ / c / 'index.html'
     salida.parent.mkdir(parents=True, exist_ok=True)
     salida.write_text(s, encoding='utf-8')
-    print(f'en/{c}index.html escrita')
+    print(f'{c or "./"}index.html escrita (inglés)')
     if resto:
         print('  Revisar, parece español:'); [print('   ·', t[:110]) for t in resto]
 print(f'{len(PARES)} textos traducidos')
+
+# 4. Direcciones viejas en/… (inglés hasta el 02/12/2026): página mínima que lleva a la nueva, con el #ancla.
+for c in PAGINAS:
+    destino = relativa('/' + c, '/en/' + c)
+    (RAIZ / 'en' / c).mkdir(parents=True, exist_ok=True)
+    (RAIZ / 'en' / c / 'index.html').write_text(f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edilson Laura · Portfolio</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{BASE}{c}">
+<meta http-equiv="refresh" content="0; url={destino}">
+<script>location.replace('{destino}' + location.hash);</script>
+</head>
+<body>
+<p>The portfolio moved: <a href="{destino}">{BASE}{c}</a></p>
+</body>
+</html>
+""", encoding='utf-8')
+    print(f'en/{c}index.html → {destino} (redirección)')

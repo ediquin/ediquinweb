@@ -3,6 +3,20 @@
 Portafolio personal de **Edilson Byron Laura Mercado (ediquin)**, publicado con GitHub Pages en
 https://ediquin.github.io/ediquinweb/ (rama `master`, carpeta raíz).
 
+## Inglés por defecto (02/12/2026)
+
+El inglés pasó a la raíz, para que quien llegue desde el CV o LinkedIn lo vea en inglés:
+
+- **Inglés:** `/`, `/diseno/` y `/software/`, generados por `herramientas/construir_en.py`.
+- **Español:** `/es/`, `/es/diseno/` y `/es/software/`. Es la **fuente que se edita**: `es/index.html`, `es/diseno/index.html` y `es/software/index.html`.
+- **Direcciones viejas** `/en/…`: páginas mínimas que llevan a la nueva conservando el `#ancla` (`meta refresh` y `location.replace`, con `noindex` y canonical), porque GitHub Pages no permite 301. También las genera `construir_en.py`.
+- **hreflang:** es/en recíproco, con `x-default` en inglés. El selector ES/EN de cada página lleva a su par.
+- **Migración única:** `herramientas/migrar_es_20261202.py`. Comparado con la versión anterior, normalizando rutas, el contenido no cambió (0 diferencias).
+- **QA:** `qa_portafolio.mjs` 187 bien / 0 mal, y 104 enlaces y recursos internos sin roturas.
+- **Detalle:** `Cloud_nativzar/docs/INGLES_POR_DEFECTO_2026-12-02.md`.
+
+Flujo de edición: cambiar el español en `es/…`, agregar el par de traducción en `construir_en.py` y ejecutar `python3 herramientas/construir_en.py`.
+
 ## Rediseño del 24/11/2026
 
 La plantilla Bootstrap «Grayscale» de 2020 se reemplazó por un sitio propio, estático y sin librerías. Está ordenado por áreas, y cada una muestra trabajo real:
@@ -21,7 +35,7 @@ La plantilla Bootstrap «Grayscale» de 2020 se reemplazó por un sitio propio, 
 
 ### Archivos
 
-- `index.html` (inicio), `diseno/index.html` y `software/index.html`: las páginas en español (desde el 26/11/2026). `en/…`: sus versiones en inglés, generadas por `herramientas/construir_en.py`.
+- `es/index.html` (inicio), `es/diseno/index.html` y `es/software/index.html`: las páginas en español, que son la fuente (desde el 02/12/2026; antes estaban en la raíz). `index.html`, `diseno/` y `software/`: sus versiones en inglés, generadas por `herramientas/construir_en.py`. `en/…`: redirecciones de las direcciones viejas.
 - `css/portafolio-20261126-1.css` y `js/portafolio-20261126-1.js`: estilos y comportamiento. Llevan versión en el nombre, así que un cambio futuro necesita un nombre nuevo.
 - `fonts/`: Bricolage Grotesque, DM Sans y Fraunces (licencia OFL), las mismas de Kauxte. No se usa Google Fonts.
 - `img/2026/` y `video/2026/`: medios optimizados (WebP y vistas previas MP4 de 70–270 KB). Los genera `herramientas/preparar_medios.py`.

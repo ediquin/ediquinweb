@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// QA del portafolio: inicio, diseno/ y software/, en español y en/ inglés.
+// QA del portafolio: inicio, diseno/ y software/, en inglés (raíz) y es/ español (desde el 02/12/2026).
 // node herramientas/qa_portafolio.mjs [url] [carpeta-capturas]
 // Usa puppeteer-core y axe-core de portafolio_web/herramientas y el Chrome del sistema.
 import fs from 'node:fs';
@@ -16,10 +16,11 @@ const res = []; const ok = (n, c, d = '') => { res.push({ n, ok: !!c, d }); cons
 const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 const PAGINAS = ['', 'diseno/', 'software/'];
 for (const idioma of ['es', 'en']) for (const carpeta of PAGINAS) for (const [w0, h] of [[390, 844], [768, 1024], [1440, 900]]) {
-  const URL_P = new URL((idioma === 'en' ? 'en/' : '') + carpeta, URL_).href;
+  // 02/12/2026: inglés en la raíz, español en es/
+  const URL_P = new URL((idioma === 'es' ? 'es/' : '') + carpeta, URL_).href;
   const prof = carpeta ? 1 : 0;
-  const otroEsperado = idioma === 'es' ? '../'.repeat(prof) + 'en/' + carpeta : '../'.repeat(prof + 1) + carpeta;
-  const w = w0; const T = `${idioma === 'es' ? '' : 'en '}${carpeta || 'inicio/'} ${w}`;
+  const otroEsperado = idioma === 'en' ? '../'.repeat(prof) + 'es/' + carpeta : '../'.repeat(prof + 1) + carpeta;
+  const w = w0; const T = `${idioma === 'en' ? '' : 'es '}${carpeta || 'inicio/'} ${w}`;
   const p = await b.newPage();
   const errores = [];
   p.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
